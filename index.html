@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tic-Tac-Toe Battle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#e8ebff;--ink:#16183d;--card:#fff;--x:#ff7a2f;--o:#20c997;--acc:#6b4cff;--mut:#5b5e86}
+@media (prefers-color-scheme:dark){:root{--bg:#14163a;--ink:#f1f2ff;--card:#222559;--mut:#a9acd8}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;
+padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:420px;margin:0 auto;padding:16px;text-align:center}
+h1{font-size:1.6rem;margin:6px 0 14px}
+.modes{display:flex;gap:8px;justify-content:center}
+.modes button{flex:1;border:0;border-radius:14px;padding:11px;font-weight:700;font-size:1rem;background:var(--card);color:var(--ink);cursor:pointer}
+.modes button.on{background:var(--acc);color:#fff}
+.score{display:flex;gap:8px;margin:14px 0}
+.score div{flex:1;background:var(--card);border-radius:14px;padding:8px 4px;font-size:.85rem;color:var(--mut);font-weight:600}
+.score b{display:block;font-size:1.6rem;color:var(--ink)}
+#x b{color:var(--x)}#o b{color:var(--o)}
+#st{min-height:1.6em;font-weight:700;font-size:1.1rem;margin-bottom:10px}
+#bd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:0 auto}
+.c{aspect-ratio:1;border:0;border-radius:16px;background:var(--card);font-size:3rem;font-weight:800;cursor:pointer;color:var(--ink)}
+.c.X{color:var(--x)}.c.O{color:var(--o)}.c.w{background:var(--acc);color:#fff}
+.c:focus-visible,.modes button:focus-visible,.b:focus-visible{outline:3px solid var(--x);outline-offset:2px}
+.row{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.b{border:0;border-radius:14px;padding:11px 18px;font-weight:700;font-size:1rem;background:var(--x);color:#fff;cursor:pointer}
+.b.g{background:var(--card);color:var(--ink)}
+footer{margin-top:22px;color:var(--mut);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Tic-Tac-Toe Battle</h1>
+<div class="modes">
+  <button id="m1" class="on">vs Computer</button>
+  <button id="m2">2 Players</button>
+</div>
+<div class="score">
+  <div id="x">Player 1 (X)<b>0</b></div>
+  <div id="d">Draw<b>0</b></div>
+  <div id="o">Player 2 (O)<b>0</b></div>
+</div>
+<div id="st"></div>
+<div id="bd"></div>
+<div class="row">
+  <button class="b" id="nr">Next round</button>
+  <button class="b g" id="rs">Reset score</button>
+</div>
+<footer>Made by AHMAD</footer>
+</main>
+<script>
+var $ = function(s){return document.querySelector(s)};
+var LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+var vsCpu=true, board, turn, over, starter='X', sc={X:0,D:0,O:0}, cells=[];
+
+function names(){
+  $('#x').firstChild.nodeValue = vsCpu ? 'You (X)' : 'Player 1 (X)';
+  $('#o').firstChild.nodeValue = vsCpu ? 'Computer (O)' : 'Player 2 (O)';
+}
+function check(b){
+  for(var i=0;i<LINES.length;i++){var l=LINES[i];
+    if(b[l[0]] && b[l[0]]===b[l[1]] && b[l[0]]===b[l[2]]) return {w:b[l[0]],line:l};}
+  return b.indexOf('')<0 ? {w:'D'} : null;
+}
+function minimax(b,t){
+  var r=check(b); if(r) return r.w==='O'?1:r.w==='X'?-1:0;
+  var best=t==='O'?-2:2;
+  for(var i=0;i<9;i++) if(!b[i]){
+    b[i]=t; var s=minimax(b,t==='O'?'X':'O'); b[i]='';
+    best = t==='O' ? Math.max(best,s) : Math.min(best,s);
+  }
+  return best;
+}
+function cpuMove(){
+  var bi=-1,bs=-9;
+  for(var i=0;i<9;i++) if(!board[i]){
+    board[i]='O'; var s=minimax(board,'X')+Math.random()*0.1; board[i]='';
+    if(s>bs){bs=s;bi=i;}
+  }
+  play(bi);
+}
+function render(res){
+  for(var i=0;i<9;i++){cells[i].textContent=board[i];cells[i].className='c '+board[i];}
+  if(res && res.line) res.line.forEach(function(i){cells[i].classList.add('w')});
+}
+function play(i){
+  if(over||board[i]) return;
+  board[i]=turn;
+  var res=check(board); render(res);
+  if(res){
+    over=true; sc[res.w]++;
+    $('#x b').textContent=sc.X; $('#d b').textContent=sc.D; $('#o b').textContent=sc.O;
+    if(res.w==='D') $('#st').textContent='It is a draw!';
+    else if(vsCpu) $('#st').textContent = res.w==='X' ? 'You win! 🎉' : 'Computer wins. Try again!';
+    else $('#st').textContent = 'Player '+(res.w==='X'?'1 (X)':'2 (O)')+' wins! 🎉';
+    return;
+  }
+  turn = turn==='X'?'O':'X';
+  status();
+  if(vsCpu && turn==='O'){over=true; setTimeout(function(){over=false;cpuMove()},350);}
+}
+function status(){
+  if(vsCpu) $('#st').textContent = turn==='X' ? 'Your turn (X)' : 'Computer is thinking…';
+  else $('#st').textContent = 'Player '+(turn==='X'?'1 (X)':'2 (O)')+', your turn';
+}
+function newRound(){
+  board=['','','','','','','','',''];
+  over=false; turn=starter; starter = starter==='X'?'O':'X';
+  render(null); status();
+  if(vsCpu && turn==='O'){over=true; setTimeout(function(){over=false;cpuMove()},350);}
+}
+function setMode(cpu){
+  vsCpu=cpu; $('#m1').className=cpu?'on':''; $('#m2').className=cpu?'':'on';
+  sc={X:0,D:0,O:0}; $('#x b').textContent=0; $('#d b').textContent=0; $('#o b').textContent=0;
+  starter='X'; names(); newRound();
+}
+(function(){
+  for(var i=0;i<9;i++){
+    var b=document.createElement('button'); b.className='c'; b.setAttribute('aria-label','Cell '+(i+1));
+    (function(k){b.onclick=function(){ if(vsCpu&&turn==='O') return; play(k); }})(i);
+    $('#bd').appendChild(b); cells.push(b);
+  }
+  $('#m1').onclick=function(){setMode(true)};
+  $('#m2').onclick=function(){setMode(false)};
+  $('#nr').onclick=newRound;
+  $('#rs').onclick=function(){setMode(vsCpu)};
+  setMode(true);
+})();
+</script>
+</body>
+</html>
